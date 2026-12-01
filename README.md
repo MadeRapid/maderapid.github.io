@@ -9,8 +9,11 @@ Catalogue page for Maderapid desktop apps. Plain static site for GitHub Pages: n
 
 ## Downloads
 
-Do not commit `.exe` files here. Publish them as GitHub Releases on each app's public repo and put the
-release URL (for example `https://github.com/<user>/hush/releases/latest`) in that app's `download` field.
+Do not commit `.exe` files here. Each app version is a GitHub Release of this repo, tagged
+`<slug>-v<version>` (for example `hush-v0.6.2`) with the exe attached. The app sources stay private on Gitea.
+Point the app's `download` field at the asset:
+`https://github.com/rmuqsith/maderapid/releases/download/hush-v0.6.2/Hush.exe`.
+Do not use `/releases/latest`: it is the newest release of any app in this repo.
 
 ## Deploy
 
