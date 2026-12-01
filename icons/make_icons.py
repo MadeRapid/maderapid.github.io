@@ -1,11 +1,12 @@
 """Draws the Maderapid app icons. Run: python make_icons.py  (needs Pillow)
 
-Hush:        a music note beside volume bars stepping down: music getting quieter.
-Who's There: an eye looking through a keyhole, a door peephole for your PC.
+Hush:        a finger over lips, the "shh" gesture.
+Who's There: a door being knocked on, the way an app knocks when it opens your mic or camera.
 
 Each icon is white artwork on a rounded tile whose color shows the app state, so the same
 drawing serves the exe icon, the tray icon and the website. Drawn at 1024 px, then downscaled.
 """
+import math
 import os
 from PIL import Image, ImageDraw
 
@@ -23,48 +24,46 @@ def tile(color):
     return img
 
 
-def thick_line(d, a, b, w):
-    d.line((a, b), fill=WHITE, width=w)
-    for x, y in (a, b):  # round caps
-        d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=WHITE)
-
-
 def bezier(p0, p1, p2, n=40):
     return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
              (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]) for t in (i / n for i in range(n + 1))]
 
 
 def hush(state="idle"):
-    img = tile(HUSH_COLORS[state])
-    # note head: a tilted ellipse drawn on its own layer
-    head = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    ImageDraw.Draw(head).ellipse((210, 610, 470, 790), fill=WHITE)
-    head = head.rotate(22, center=(340, 700), resample=Image.BICUBIC)
-    img.alpha_composite(head)
+    color = HUSH_COLORS[state]
+    img = tile(color)
     d = ImageDraw.Draw(img)
-    stem_x = 412
-    d.rectangle((stem_x, 250, stem_x + 58, 690), fill=WHITE)
-    # flag: area between two curves leaving the stem top
-    outer = bezier((stem_x + 58, 250), (560, 330), (575, 520))
-    inner = bezier((stem_x + 58, 360), (540, 420), (545, 545))
-    d.polygon(outer + inner[::-1], fill=WHITE)
-    # volume bars stepping down to the right
-    base = 790
-    for x, h in ((615, 330), (720, 220), (825, 110)):
-        d.rounded_rectangle((x, base - h, x + 64, base), radius=32, fill=WHITE)
+    # lips, left of centre so the cupid's bow stays visible beside the finger
+    y, l, r, mid = 540, 150, 720, 435
+    upper = (bezier((l, y), (230, 420), (360, 425)) + bezier((360, 425), (410, 428), (mid, 475))
+             + bezier((mid, 475), (460, 428), (510, 425)) + bezier((510, 425), (640, 420), (r, y)))
+    lower = bezier((r, y), (630, 740), (mid, 740)) + bezier((mid, 740), (240, 740), (l, y))
+    d.polygon(upper + lower, fill=WHITE)
+    d.line(bezier((200, y + 6), (mid, y + 60), (670, y + 6)), fill=color, width=24, joint="curve")
+    # index finger over the lips, running off the tile's bottom edge; a tile-color gap cuts it free.
+    # No hand: a fist or knuckles below it read as other things at small sizes.
+    fl, fr, top, gap = 560, 690, 230, 30
+    d.rounded_rectangle((fl - gap, top - gap, fr + gap, S - 40), radius=65 + gap, fill=color)
+    d.rounded_rectangle((fl, top, fr, S - 40), radius=65, fill=WHITE)
     return img
 
 
 def whos_there(state="idle"):
-    img = tile(WHOS_COLORS[state])
+    """A door with knock marks beside it; the live state knocks harder (three bold marks)."""
+    color = WHOS_COLORS[state]
+    img = tile(color)
     d = ImageDraw.Draw(img)
-    cx, cy, r = 512, 410, 215
-    d.polygon([(cx - 105, cy + 120), (cx + 105, cy + 120), (cx + 175, 845), (cx - 175, 845)], fill=WHITE)
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=WHITE)
-    # the eye looking through: dark iris, pupil, catch light
-    d.ellipse((cx - 125, cy - 125, cx + 125, cy + 125), fill="#16213a")
-    d.ellipse((cx - 55, cy - 55, cx + 55, cy + 55), fill="#000000")
-    d.ellipse((cx + 30, cy - 85, cx + 82, cy - 33), fill=WHITE)
+    d.rounded_rectangle((220, 220, 560, 860), radius=170, corners=(True, True, False, False), fill=WHITE)
+    d.ellipse((470, 525, 534, 589), fill=color)  # knob
+    d.rectangle((180, 860, 600, 900), fill=WHITE)  # threshold
+    live = state == "live"
+    cx, cy, w = 520, 480, 64 if live else 48
+    for rad in (150, 240, 330)[: 3 if live else 2]:
+        d.arc((cx - rad, cy - rad, cx + rad, cy + rad), -32, 32, fill=WHITE, width=w)
+        for a in (-32, 32):  # round caps
+            px = cx + (rad - w / 2) * math.cos(math.radians(a))
+            py = cy + (rad - w / 2) * math.sin(math.radians(a))
+            d.ellipse((px - w / 2, py - w / 2, px + w / 2, py + w / 2), fill=WHITE)
     return img
 
 
