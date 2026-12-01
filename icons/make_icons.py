@@ -1,7 +1,7 @@
 """Draws the Maderapid app icons. Run: python make_icons.py  (needs Pillow)
 
-Hush:        side-view lips against a finger, the "shh" gesture.
-Who's There: a door with a comic knock burst, the way an app knocks when it opens your mic or camera.
+Hush:        "<l", a chevron for pursed lips and a bar for the finger: the "shh" gesture.
+Who's There: a door with comic knock bursts on both sides, the way an app knocks when it opens your mic or camera.
 
 Each icon is white artwork on a rounded tile whose color shows the app state, so the same
 drawing serves the exe icon, the tray icon and the website. Drawn at 1024 px, then downscaled.
@@ -30,46 +30,44 @@ def bezier(p0, p1, p2, n=40):
 
 
 def hush(state="idle"):
+    """Shh as two glyphs, "<l": a chevron for pursed lips and a bar for the finger in front of them."""
     color = HUSH_COLORS[state]
     img = tile(color)
     d = ImageDraw.Draw(img)
-    # lips in side view, puckered into a "<" against the finger: two rounded lobes meeting at a tip
-    # two plump lips seen from the side, the upper one sticking out a little further.
-    # Drawn on a layer cut off at the finger, so nothing shows on its other side.
-    y = 548
-    lips = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    for box, angle in (((290, y - 205, 760, y - 10), 9), ((330, y + 10, 760, y + 215), -9)):  # tilt into a "<"
-        lip = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-        ImageDraw.Draw(lip).ellipse(box, fill=WHITE)
-        lips.alpha_composite(lip.rotate(angle, center=(560, (box[1] + box[3]) / 2), resample=Image.BICUBIC))
-    ld = ImageDraw.Draw(lips)
-    ld.line(((250, y), (560, y)), fill=(0, 0, 0, 0), width=18)  # where the lips meet
-    ld.rectangle((560, 0, S, S), fill=(0, 0, 0, 0))
-    img.alpha_composite(lips)
-    # index finger over the lips, running off the tile's bottom edge; a tile-color gap cuts it free.
-    # No hand: a fist or knuckles below it read as other things at small sizes.
-    fl, fr, top, gap = 560, 690, 230, 30
-    d.rounded_rectangle((fl - gap, top - gap, fr + gap, S - 40), radius=65 + gap, fill=color)
-    d.rounded_rectangle((fl, top, fr, S - 40), radius=65, fill=WHITE)
+    w = 110
+    d.line([(560, 330), (290, 530), (560, 730)], fill=WHITE, width=w, joint="curve")
+    for x, y in ((560, 330), (290, 530), (560, 730)):  # round caps and tip
+        d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=WHITE)
+    d.rounded_rectangle((650, 230, 760, 830), radius=55, fill=WHITE)
     return img
 
 
+# Knock bursts: (x, y, direction in degrees, inner radius, outer radius, half width of the base).
+# Placed by hand on both sides of the door and deliberately uneven, like a comic "knock knock".
+KNOCK = [
+    (682, 430, -55, 70, 230, 30), (682, 485, -8, 70, 265, 38), (682, 525, 38, 60, 185, 26),
+    (342, 455, 200, 70, 245, 34), (342, 505, 152, 60, 180, 24),
+]
+KNOCK_LIVE = KNOCK + [
+    (342, 395, 238, 60, 205, 28), (682, 580, 68, 60, 170, 24), (342, 575, 128, 60, 165, 22),
+]
+
+
 def whos_there(state="idle"):
-    """A door being knocked; the live state knocks harder (five triangles instead of three)."""
+    """A door being knocked on; the live state knocks harder (more, bigger bursts)."""
     color = WHOS_COLORS[state]
     img = tile(color)
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((220, 220, 560, 860), radius=170, corners=(True, True, False, False), fill=WHITE)
-    d.ellipse((470, 525, 534, 589), fill=color)  # knob
-    d.rectangle((180, 860, 600, 900), fill=WHITE)  # threshold
-    # comic knock burst: triangles pointing back at the spot on the door that was knocked
+    d.rounded_rectangle((342, 220, 682, 860), radius=170, corners=(True, True, False, False), fill=WHITE)
+    d.ellipse((598, 525, 662, 589), fill=color)  # knob
+    d.rectangle((302, 860, 722, 900), fill=WHITE)  # threshold
     live = state == "live"
-    cx, cy = 560, 470
-    angles, r0, r1, half = ((-60, -30, 0, 30, 60), 110, 350, 44) if live else ((-45, 0, 45), 120, 320, 38)
-    for a in angles:
+    for x, y, a, r0, r1, half in KNOCK_LIVE if live else KNOCK:
+        if live:
+            r1, half = min(r1 * 1.1, 285), half * 1.2
         ux, uy = math.cos(math.radians(a)), math.sin(math.radians(a))
-        bx, by = cx + r1 * ux, cy + r1 * uy
-        d.polygon([(cx + r0 * ux, cy + r0 * uy), (bx - half * uy, by + half * ux), (bx + half * uy, by - half * ux)],
+        bx, by = x + r1 * ux, y + r1 * uy
+        d.polygon([(x + r0 * ux, y + r0 * uy), (bx - half * uy, by + half * ux), (bx + half * uy, by - half * ux)],
                   fill=WHITE)
     return img
 
