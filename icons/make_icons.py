@@ -1,14 +1,15 @@
 """Draws the Maderapid app icons. Run: python make_icons.py  (needs Pillow)
 
-Hush:        "<l", a chevron for pursed lips and a bar for the finger: the "shh" gesture.
-Who's There: a door with comic knock bursts on both sides, the way an app knocks when it opens your mic or camera.
+Hush:        a face in profile holding a finger to its lips: the "shh" gesture.
+Who's There: a fist knocking on a door, with comic impact marks: the way an app knocks when it
+             opens your mic or camera.
 
 Each icon is white artwork on a rounded tile whose color shows the app state, so the same
 drawing serves the exe icon, the tray icon and the website. Drawn at 1024 px, then downscaled.
 """
 import math
 import os
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 S = 1024
 OUT = os.path.dirname(os.path.abspath(__file__))
@@ -29,47 +30,77 @@ def bezier(p0, p1, p2, n=40):
              (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]) for t in (i / n for i in range(n + 1))]
 
 
-def hush(state="idle"):
-    """Shh as two glyphs, "<l": a chevron for pursed lips and a bar for the finger in front of them."""
-    color = HUSH_COLORS[state]
-    img = tile(color)
-    d = ImageDraw.Draw(img)
-    w = 110
-    d.line([(560, 330), (290, 530), (560, 730)], fill=WHITE, width=w, joint="curve")
-    for x, y in ((560, 330), (290, 530), (560, 730)):  # round caps and tip
-        d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=WHITE)
-    d.rounded_rectangle((650, 230, 760, 830), radius=55, fill=WHITE)
+def path(start, *segments):
+    """Outline from start through (control, end) pairs; control None draws a straight edge."""
+    pts, cur = [start], start
+    for ctrl, end in segments:
+        pts += [end] if ctrl is None else bezier(cur, ctrl, end)[1:]
+        cur = end
+    return pts
+
+
+def clipped(img, art):
+    """Composite art onto the tile, cut to the tile's rounded shape (art may run off its edges)."""
+    art.putalpha(ImageChops.multiply(art.getchannel("A"), img.getchannel("A")))
+    img.alpha_composite(art)
     return img
 
 
-# Knock bursts: (x, y, direction in degrees, inner radius, outer radius, half width of the base).
-# Placed by hand on both sides of the door and deliberately uneven, like a comic "knock knock".
-KNOCK = [
-    (682, 430, -55, 70, 230, 30), (682, 485, -8, 70, 265, 38), (682, 525, 38, 60, 185, 26),
-    (342, 455, 200, 70, 245, 34), (342, 505, 152, 60, 180, 24),
-]
-KNOCK_LIVE = KNOCK + [
-    (342, 395, 238, 60, 205, 28), (682, 580, 68, 60, 170, 24), (342, 575, 128, 60, 165, 22),
-]
+def triangle(d, x, y, a, r0, r1, half, fill=WHITE):
+    """A comic impact mark: tip r0 from (x, y), base r1 away in direction a (degrees)."""
+    ux, uy = math.cos(math.radians(a)), math.sin(math.radians(a))
+    bx, by = x + r1 * ux, y + r1 * uy
+    d.polygon([(x + r0 * ux, y + r0 * uy), (bx - half * uy, by + half * ux), (bx + half * uy, by - half * ux)], fill=fill)
+
+
+def hush(state="idle"):
+    color = HUSH_COLORS[state]
+    img = tile(color)
+    art = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(art)
+    # face looking left: forehead, nose, lips, chin, neck, running off the right and bottom edges
+    face = path((760, 0), ((700, 120), (690, 300)), ((680, 360), (560, 470)), (None, (630, 505)),
+                ((640, 530), (600, 560)), ((625, 580), (600, 605)), ((650, 640), (620, 720)),
+                ((650, 790), (740, 800)), ((760, 900), (760, S)), (None, (S, S)), (None, (S, 0)))
+    d.polygon(face, fill=WHITE)
+    # hand in front of the lips: index finger up, curled fist below, wrist off the bottom edge.
+    # A tile-color gap around it sets it in front of the face.
+    finger, fist, wrist, gap = (470, 330, 555, 760), (320, 660, 590, 900), (360, 850, 580, S), 26
+    for box, rad in ((finger, 45), (fist, 110), (wrist, 0)):
+        d.rounded_rectangle((box[0] - gap, box[1] - gap, box[2] + gap, box[3] + gap), radius=rad + gap, fill=color)
+    for box, rad in ((finger, 45), (fist, 110), (wrist, 0)):
+        d.rounded_rectangle(box, radius=rad, fill=WHITE)
+    for y in (735, 805):  # creases between the curled fingers
+        d.line(((320, y), (440, y)), fill=color, width=16)
+    return clipped(img, art)
+
+
+# Impact marks around the knock: (x, y, direction in degrees, tip distance, base distance, half base).
+# Uneven on purpose, like a comic "knock knock". The live state knocks harder: more and bigger marks.
+KNOCK = [(470, 400, 218, 40, 290, 52), (470, 420, 178, 50, 330, 46), (470, 440, 140, 60, 250, 36)]
+KNOCK_LIVE = [(x, y, a, r0, r1 * 1.12, h * 1.25) for x, y, a, r0, r1, h in KNOCK] + [
+    (520, 330, 255, 50, 230, 34), (500, 520, 108, 50, 220, 32)]
 
 
 def whos_there(state="idle"):
-    """A door being knocked on; the live state knocks harder (more, bigger bursts)."""
+    """The tile is the door: a knob at the bottom left, a fist knocking from the right."""
     color = WHOS_COLORS[state]
     img = tile(color)
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle((342, 220, 682, 860), radius=170, corners=(True, True, False, False), fill=WHITE)
-    d.ellipse((598, 525, 662, 589), fill=color)  # knob
-    d.rectangle((302, 860, 722, 900), fill=WHITE)  # threshold
-    live = state == "live"
-    for x, y, a, r0, r1, half in KNOCK_LIVE if live else KNOCK:
-        if live:
-            r1, half = min(r1 * 1.1, 285), half * 1.2
-        ux, uy = math.cos(math.radians(a)), math.sin(math.radians(a))
-        bx, by = x + r1 * ux, y + r1 * uy
-        d.polygon([(x + r0 * ux, y + r0 * uy), (bx - half * uy, by + half * ux), (bx + half * uy, by - half * ux)],
-                  fill=WHITE)
-    return img
+    art = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(art)
+    d.ellipse((150, 730, 330, 910), fill=WHITE)  # knob
+    d.rounded_rectangle((222, 790, 258, 850), radius=18, fill=color)  # keyhole
+    # forearm coming in from the bottom right, then the fist on top
+    d.line(((700, 470), (840, 660)), fill=WHITE, width=200)  # wrist
+    d.line(((840, 660), (1120, 1040)), fill=WHITE, width=270)  # sleeve
+    fist = (500, 270, 800, 580)
+    d.rounded_rectangle(fist, radius=120, fill=WHITE)
+    for y in (350, 425, 500):  # finger creases facing the door
+        d.line(((500, y), (610, y)), fill=color, width=18)
+    d.line(((560, 560), (720, 560)), fill=color, width=18)  # thumb tucked under the fingers
+    for t in KNOCK_LIVE if state == "live" else KNOCK:
+        triangle(d, *t)
+    return clipped(img, art)
 
 
 def save(img, name):
