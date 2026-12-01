@@ -1,7 +1,7 @@
 """Draws the Maderapid app icons. Run: python make_icons.py  (needs Pillow)
 
-Hush:        a finger over lips, the "shh" gesture.
-Who's There: a door being knocked on, the way an app knocks when it opens your mic or camera.
+Hush:        side-view lips against a finger, the "shh" gesture.
+Who's There: a door with a comic knock burst, the way an app knocks when it opens your mic or camera.
 
 Each icon is white artwork on a rounded tile whose color shows the app state, so the same
 drawing serves the exe icon, the tray icon and the website. Drawn at 1024 px, then downscaled.
@@ -33,13 +33,19 @@ def hush(state="idle"):
     color = HUSH_COLORS[state]
     img = tile(color)
     d = ImageDraw.Draw(img)
-    # lips, left of centre so the cupid's bow stays visible beside the finger
-    y, l, r, mid = 540, 150, 720, 435
-    upper = (bezier((l, y), (230, 420), (360, 425)) + bezier((360, 425), (410, 428), (mid, 475))
-             + bezier((mid, 475), (460, 428), (510, 425)) + bezier((510, 425), (640, 420), (r, y)))
-    lower = bezier((r, y), (630, 740), (mid, 740)) + bezier((mid, 740), (240, 740), (l, y))
-    d.polygon(upper + lower, fill=WHITE)
-    d.line(bezier((200, y + 6), (mid, y + 60), (670, y + 6)), fill=color, width=24, joint="curve")
+    # lips in side view, puckered into a "<" against the finger: two rounded lobes meeting at a tip
+    # two plump lips seen from the side, the upper one sticking out a little further.
+    # Drawn on a layer cut off at the finger, so nothing shows on its other side.
+    y = 548
+    lips = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    for box, angle in (((290, y - 205, 760, y - 10), 9), ((330, y + 10, 760, y + 215), -9)):  # tilt into a "<"
+        lip = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+        ImageDraw.Draw(lip).ellipse(box, fill=WHITE)
+        lips.alpha_composite(lip.rotate(angle, center=(560, (box[1] + box[3]) / 2), resample=Image.BICUBIC))
+    ld = ImageDraw.Draw(lips)
+    ld.line(((250, y), (560, y)), fill=(0, 0, 0, 0), width=18)  # where the lips meet
+    ld.rectangle((560, 0, S, S), fill=(0, 0, 0, 0))
+    img.alpha_composite(lips)
     # index finger over the lips, running off the tile's bottom edge; a tile-color gap cuts it free.
     # No hand: a fist or knuckles below it read as other things at small sizes.
     fl, fr, top, gap = 560, 690, 230, 30
@@ -49,21 +55,22 @@ def hush(state="idle"):
 
 
 def whos_there(state="idle"):
-    """A door with knock marks beside it; the live state knocks harder (three bold marks)."""
+    """A door being knocked; the live state knocks harder (five triangles instead of three)."""
     color = WHOS_COLORS[state]
     img = tile(color)
     d = ImageDraw.Draw(img)
     d.rounded_rectangle((220, 220, 560, 860), radius=170, corners=(True, True, False, False), fill=WHITE)
     d.ellipse((470, 525, 534, 589), fill=color)  # knob
     d.rectangle((180, 860, 600, 900), fill=WHITE)  # threshold
+    # comic knock burst: triangles pointing back at the spot on the door that was knocked
     live = state == "live"
-    cx, cy, w = 520, 480, 64 if live else 48
-    for rad in (150, 240, 330)[: 3 if live else 2]:
-        d.arc((cx - rad, cy - rad, cx + rad, cy + rad), -32, 32, fill=WHITE, width=w)
-        for a in (-32, 32):  # round caps
-            px = cx + (rad - w / 2) * math.cos(math.radians(a))
-            py = cy + (rad - w / 2) * math.sin(math.radians(a))
-            d.ellipse((px - w / 2, py - w / 2, px + w / 2, py + w / 2), fill=WHITE)
+    cx, cy = 560, 470
+    angles, r0, r1, half = ((-60, -30, 0, 30, 60), 110, 350, 44) if live else ((-45, 0, 45), 120, 320, 38)
+    for a in angles:
+        ux, uy = math.cos(math.radians(a)), math.sin(math.radians(a))
+        bx, by = cx + r1 * ux, cy + r1 * uy
+        d.polygon([(cx + r0 * ux, cy + r0 * uy), (bx - half * uy, by + half * ux), (bx + half * uy, by - half * ux)],
+                  fill=WHITE)
     return img
 
 
