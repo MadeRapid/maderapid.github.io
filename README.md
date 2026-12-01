@@ -12,15 +12,15 @@ Catalogue page for Maderapid desktop apps. Plain static site for GitHub Pages: n
 Do not commit `.exe` files here. Each app version is a GitHub Release of this repo, tagged
 `<slug>-v<version>` (for example `hush-v0.6.2`) with the exe attached. The app sources stay private on Gitea.
 Point the app's `download` field at the asset:
-`https://github.com/rmuqsith/maderapid/releases/download/hush-v0.6.2/Hush.exe`.
+`https://github.com/maderapid/maderapid.github.io/releases/download/hush-v0.6.2/Hush.exe`.
 Do not use `/releases/latest`: it is the newest release of any app in this repo.
 
 ## Deploy
 
-1. Push this folder to a public GitHub repo, e.g. `rmuqsith/maderapid`.
+1. Push this folder to the public repo `maderapid/maderapid.github.io` (organization `maderapid`).
 2. Repo Settings > Pages: deploy from branch `main`, folder `/`. Custom domain: `maderapid.web.id`.
 3. DNS for `maderapid.web.id`: A records `185.199.108.153`, `185.199.109.153`, `185.199.110.153`,
-   `185.199.111.153`; `www` CNAME `rmuqsith.github.io`.
+   `185.199.111.153`; `www` CNAME `maderapid.github.io`.
 4. When the certificate is issued, tick "Enforce HTTPS".
 5. GitHub account Settings > Pages > Verified domains: verify `maderapid.web.id` so nobody else can claim it.
 

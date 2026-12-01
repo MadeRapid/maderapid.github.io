@@ -27,7 +27,7 @@ const APPS = [
     platform: "Windows 10/11",
     version: "0.6.2",
     size: "20 MB",
-    download: "https://github.com/rmuqsith/maderapid/releases/download/hush-v0.6.2/Hush.exe",
+    download: "https://github.com/maderapid/maderapid.github.io/releases/download/hush-v0.6.2/Hush.exe",
     source: "",
     screenshots: [], // e.g. ["img/hush-1.png", "img/hush-2.png"]
   },
@@ -49,7 +49,7 @@ const APPS = [
     platform: "Windows 10/11",
     version: "0.3.2",
     size: "18 MB",
-    download: "https://github.com/rmuqsith/maderapid/releases/download/whos-there-v0.3.2/WhosThere.exe",
+    download: "https://github.com/maderapid/maderapid.github.io/releases/download/whos-there-v0.3.2/WhosThere.exe",
     source: "",
     screenshots: [],
   },
