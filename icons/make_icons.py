@@ -70,8 +70,6 @@ def hush(state="idle"):
         d.rounded_rectangle((box[0] - gap, box[1] - gap, box[2] + gap, box[3] + gap), radius=rad + gap, fill=color)
     for box, rad in ((finger, 45), (fist, 110), (wrist, 0)):
         d.rounded_rectangle(box, radius=rad, fill=WHITE)
-    for y in (735, 805):  # creases between the curled fingers
-        d.line(((320, y), (440, y)), fill=color, width=16)
     return clipped(img, art)
 
 
@@ -89,15 +87,12 @@ def whos_there(state="idle"):
     art = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(art)
     d.ellipse((150, 730, 330, 910), fill=WHITE)  # knob
-    d.rounded_rectangle((222, 790, 258, 850), radius=18, fill=color)  # keyhole
     # forearm coming in from the bottom right, then the fist on top
-    d.line(((700, 470), (840, 660)), fill=WHITE, width=200)  # wrist
-    d.line(((840, 660), (1120, 1040)), fill=WHITE, width=270)  # sleeve
-    fist = (500, 270, 800, 580)
-    d.rounded_rectangle(fist, radius=120, fill=WHITE)
-    for y in (350, 425, 500):  # finger creases facing the door
-        d.line(((500, y), (610, y)), fill=color, width=18)
-    d.line(((560, 560), (720, 560)), fill=color, width=18)  # thumb tucked under the fingers
+    d.line(((700, 470), (1120, 1040)), fill=WHITE, width=220)
+    # knuckles as bumps on the outline facing the door: outline shapes survive at 16 px, inner lines do not
+    d.rounded_rectangle((530, 270, 800, 580), radius=120, fill=WHITE)
+    for y in (335, 425, 515):
+        d.ellipse((485, y - 55, 595, y + 55), fill=WHITE)
     for t in KNOCK_LIVE if state == "live" else KNOCK:
         triangle(d, *t)
     return clipped(img, art)
