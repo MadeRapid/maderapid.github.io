@@ -8,6 +8,8 @@ const SITE = {
   tagline: "A collection of small experiments I build and use myself.",
   // Your Ko-fi or Buy Me a Coffee page, e.g. "https://ko-fi.com/<name>". Empty hides the button.
   support: "https://ko-fi.com/maderapid",
+  // Public Web3Forms access key for the Feedback dialog. Empty hides the button.
+  feedbackKey: "b9ee87bf-460f-4464-9c5f-f0ec1b561203",
   github: "https://github.com/MadeRapid",
 };
 

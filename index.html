@@ -8,6 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="img/maderapid-mark.svg">
 <style>
   :root {
+    color-scheme: dark;
     /* Layer 1: Master Brand (neutral dark matte) */
     --bg: #0A0A0B;
     --surface: #131316;
@@ -436,7 +437,7 @@
   footer a { color: var(--text); text-decoration: none; }
   footer a:hover { text-decoration: underline; }
 
-  dialog { padding: 0; border: 0; background: transparent; max-width: 96vw; }
+  dialog { padding: 0; border: 0; background: transparent; max-width: 96vw; color: var(--text); }
   dialog img {
     max-width: 96vw;
     max-height: 92vh;
@@ -444,7 +445,101 @@
     border: 1px solid var(--line);
     display: block;
   }
-  dialog::backdrop { background: rgba(0, 0, 0, .86); }
+  dialog::backdrop { background: rgba(0, 0, 0, .82); }
+
+  /* Feedback Modal */
+  dialog.modal {
+    width: min(460px, calc(100vw - 28px));
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 0;
+    overflow: hidden;
+  }
+  .modal-inner { padding: 20px; }
+  .modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .modal-kicker {
+    font: 700 10px/1 var(--mono);
+    letter-spacing: 0.16em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .modal-title {
+    margin: 5px 0 0;
+    font: 700 17px/1.2 var(--mono);
+    color: var(--text);
+  }
+  .modal-sub {
+    margin: 0 0 16px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .modal-close {
+    background: var(--cell);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    border-radius: 3px;
+    width: 28px;
+    height: 28px;
+    font: 700 15px/1 var(--mono);
+    cursor: pointer;
+    flex: none;
+  }
+  .modal-close:hover, .modal-close:focus-visible {
+    color: var(--text);
+    border-color: var(--text);
+    background: var(--hover);
+    outline: none;
+  }
+  .field { margin-bottom: 13px; }
+  .field label {
+    display: block;
+    margin-bottom: 5px;
+    font: 600 11px/1 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .field select,
+  .field textarea,
+  .field input[type="email"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 9px 11px;
+    color: var(--text);
+    font: 13.5px/1.45 var(--sans);
+  }
+  .field textarea { resize: vertical; min-height: 104px; }
+  .field select:focus,
+  .field textarea:focus,
+  .field input[type="email"]:focus {
+    outline: none;
+    border-color: var(--text);
+  }
+  .modal-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .modal-status {
+    font: 500 12px/1.3 var(--mono);
+    color: var(--muted);
+    min-height: 16px;
+  }
+  .modal-status.ok { color: var(--lcd); }
+  .modal-status.err { color: #e27878; }
+  .modal-btns { display: flex; gap: 8px; flex: none; }
 
   @media (max-width: 560px) {
     .studio-hero { padding: 36px 0 28px; }
@@ -479,6 +574,38 @@
 <main class="wrap" id="view"></main>
 <footer><div class="wrap foot-inner" id="foot"></div></footer>
 <dialog id="zoom" onclick="this.close()"><img alt=""></dialog>
+<dialog id="feedbackDlg" class="modal" aria-labelledby="fbTitle">
+  <form class="modal-inner" id="feedbackForm">
+    <div class="modal-head">
+      <div>
+        <div class="modal-kicker">ONE-WAY NOTE</div>
+        <h2 class="modal-title" id="fbTitle">Feedback</h2>
+      </div>
+      <button type="button" class="modal-close" id="fbClose" aria-label="Close">x</button>
+    </div>
+    <p class="modal-sub">Suggestions, bug reports, or ideas. Anonymous by default — no account needed.</p>
+    <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
+    <div class="field">
+      <label for="fbApp">About</label>
+      <select id="fbApp" name="app"></select>
+    </div>
+    <div class="field">
+      <label for="fbMsg">Message</label>
+      <textarea id="fbMsg" name="message" required maxlength="2000" placeholder="Write a suggestion, bug, or idea..."></textarea>
+    </div>
+    <div class="field">
+      <label for="fbEmail">Reply email (optional)</label>
+      <input id="fbEmail" name="email" type="email" maxlength="200" placeholder="Leave blank to stay anonymous">
+    </div>
+    <div class="modal-foot">
+      <span class="modal-status" id="fbStatus" role="status" aria-live="polite"></span>
+      <div class="modal-btns">
+        <button type="button" class="btn sm" id="fbCancel">Cancel</button>
+        <button type="submit" class="btn sm primary" id="fbSend">Send</button>
+      </div>
+    </div>
+  </form>
+</dialog>
 
 <script src="apps.js"></script>
 <script>
@@ -488,7 +615,88 @@
     ? `<a class="${cls}" href="${esc(SITE.support)}" target="_blank" rel="noopener">Support</a>` : "";
 
   document.getElementById("topLinks").innerHTML =
-    `${SITE.github ? `<a class="btn sm" href="${esc(SITE.github)}" target="_blank" rel="noopener">GitHub</a>` : ""}${supportBtn("btn sm primary")}`;
+    `${SITE.github ? `<a class="btn sm" href="${esc(SITE.github)}" target="_blank" rel="noopener">GitHub</a>` : ""}${SITE.feedbackKey ? `<button type="button" class="btn sm" id="feedbackBtn">Feedback</button>` : ""}${supportBtn("btn sm primary")}`;
+
+  if (SITE.feedbackKey) {
+    const dlg = document.getElementById("feedbackDlg");
+    const form = document.getElementById("feedbackForm");
+    const appSel = document.getElementById("fbApp");
+    const msgEl = document.getElementById("fbMsg");
+    const emailEl = document.getElementById("fbEmail");
+    const statusEl = document.getElementById("fbStatus");
+    const sendBtn = document.getElementById("fbSend");
+
+    appSel.innerHTML = `<option value="General">General / MadeRapid</option>` +
+      APPS.map(a => `<option value="${esc(a.name)}">${esc(a.name)}</option>`).join("");
+
+    const openFeedback = () => {
+      const cur = APPS.find(a => a.slug === location.hash.slice(1));
+      appSel.value = cur ? cur.name : "General";
+      statusEl.textContent = "";
+      statusEl.className = "modal-status";
+      sendBtn.disabled = false;
+      sendBtn.textContent = "Send";
+      dlg.showModal();
+      msgEl.focus();
+    };
+    const closeFeedback = () => dlg.close();
+
+    document.getElementById("feedbackBtn").addEventListener("click", openFeedback);
+    document.getElementById("fbClose").addEventListener("click", closeFeedback);
+    document.getElementById("fbCancel").addEventListener("click", closeFeedback);
+    dlg.addEventListener("click", e => { if (e.target === dlg) closeFeedback(); });
+
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      const message = msgEl.value.trim();
+      if (!message) { msgEl.focus(); return; }
+      if (form.elements.botcheck.checked) {
+        form.reset();
+        statusEl.textContent = "Sent. Thanks for the note.";
+        statusEl.className = "modal-status ok";
+        return;
+      }
+
+      sendBtn.disabled = true;
+      sendBtn.textContent = "Sending...";
+      statusEl.textContent = "";
+      statusEl.className = "modal-status";
+
+      const payload = {
+        access_key: SITE.feedbackKey,
+        subject: `[MadeRapid Feedback] ${appSel.value}`,
+        from_name: "MadeRapid Suggestion Box",
+        app: appSel.value,
+        message,
+        botcheck: "",
+      };
+      const reply = emailEl.value.trim();
+      if (reply) payload.email = reply;
+
+      try {
+        const res = await fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+          msgEl.value = "";
+          statusEl.textContent = "Sent. Thanks for the note.";
+          statusEl.className = "modal-status ok";
+          sendBtn.textContent = "Send another";
+          sendBtn.disabled = false;
+        } else {
+          throw new Error(data.message || `HTTP ${res.status}`);
+        }
+      } catch (err) {
+        statusEl.textContent = "Could not send. Try again.";
+        statusEl.className = "modal-status err";
+        sendBtn.textContent = "Send";
+        sendBtn.disabled = false;
+      }
+    });
+  }
 
   function renderCards(items) {
     return `<div class="grid">${items.map((a, idx) => {
