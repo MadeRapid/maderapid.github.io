@@ -5,9 +5,9 @@
 // On a new app release: update version, size and download together.
 
 const SITE = {
-  tagline: "Ideas turned into small, fast products.",
+  tagline: "A collection of small experiments I build and use myself.",
   // Your Ko-fi or Buy Me a Coffee page, e.g. "https://ko-fi.com/<name>". Empty hides the button.
-  support: "",
+  support: "https://ko-fi.com/maderapid",
   github: "https://github.com/MadeRapid",
 };
 
