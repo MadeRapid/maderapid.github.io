@@ -1,0 +1,20 @@
+{
+  "hush": {
+    "version": "0.9.1",
+    "size": 937472,
+    "sha256": "E578ABA8378ED43BD53CEFED32DED8385372EA914EC30DB0C9CAFD422CDD1B36",
+    "url": "https://github.com/maderapid/maderapid.github.io/releases/download/hush-v0.9.1/Hush.exe"
+  },
+  "whos-there": {
+    "version": "0.5.1",
+    "size": 1115136,
+    "sha256": "060C0CD9E8EDEEF4DACB21A8E51AFE18F673D057838C772906EECCD822958DC6",
+    "url": "https://github.com/maderapid/maderapid.github.io/releases/download/whos-there-v0.5.1/WhosThere.exe"
+  },
+  "sweep": {
+    "version": "0.2.0",
+    "size": 859136,
+    "sha256": "D3DBFCB54DBF164F6D2E48A35916B3E6DAB79928C55C00F485E65D812B03C689",
+    "url": "https://github.com/maderapid/maderapid.github.io/releases/download/sweep-v0.2.0/Sweep.exe"
+  }
+}
